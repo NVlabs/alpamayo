@@ -212,7 +212,7 @@ class ReasoningVLAConfig(PretrainedConfig):
         tokens_per_history_traj: int = 16,
         tokens_per_future_traj: int = 64,
         model_dtype: str = "bfloat16",
-        attn_implementation: str = "flash_attention_2",
+        attn_implementation: str | None = None,
         min_pixels: int | None = None,
         max_pixels: int | None = None,
         add_special_tokens: bool = False,
@@ -223,6 +223,13 @@ class ReasoningVLAConfig(PretrainedConfig):
         self.vlm_name_or_path = vlm_name_or_path
         self.vlm_backend = vlm_backend.lower()
         self.model_dtype = model_dtype
+        if attn_implementation is None:
+            # flash-attn is CUDA-only; SDPA is the portable default on ROCm/HIP.
+            attn_implementation = (
+                "sdpa"
+                if getattr(torch.version, "hip", None) is not None
+                else "flash_attention_2"
+            )
         self.attn_implementation = attn_implementation
 
         self.traj_tokenizer_cfg = traj_tokenizer_cfg
